@@ -289,3 +289,59 @@ final class NetworkHintTests: XCTestCase {
         XCTAssertEqual(NetworkHint.couldnt("delete"), "Couldn't delete. Is the backend running?")
     }
 }
+
+/// Phase 13.2 WI-2 (D7): lists reload when the app returns to the foreground,
+/// at most once a minute. Free GETs only: the only thing it does is bump the
+/// revision the lists observe.
+@MainActor
+final class ForegroundRefreshTests: XCTestCase {
+    private var clock = Date(timeIntervalSince1970: 1_000_000)
+
+    private func session(key: String? = "key") -> AppSession {
+        let defaults = UserDefaults(suiteName: "ForegroundRefreshTests")!
+        defaults.removePersistentDomain(forName: "ForegroundRefreshTests")
+        return AppSession(defaults: defaults, keyStore: MemoryAccessKeyStore(key),
+                          mode: .fixed(ServerMode.productionURL), now: { [unowned self] in clock })
+    }
+
+    func testAReturnInsideTheMinuteReloadsNothing() {
+        let s = session()
+        clock += 59
+        s.refreshOnForeground()
+        XCTAssertEqual(s.collectionRevision, 0)
+    }
+
+    func testAReturnAfterTheMinuteReloadsOnce() {
+        let s = session()
+        clock += 61
+        s.refreshOnForeground()
+        XCTAssertEqual(s.collectionRevision, 1)
+        clock += 10
+        s.refreshOnForeground()
+        XCTAssertEqual(s.collectionRevision, 1, "the clock restarts at each refresh")
+    }
+
+    func testAnyOtherReloadAlsoRestartsTheMinute() {
+        let s = session()
+        clock += 50
+        s.collectionChanged()
+        clock += 50
+        s.refreshOnForeground()
+        XCTAssertEqual(s.collectionRevision, 1, "100 s since launch, but only 50 since the last reload")
+    }
+
+    func testNothingReloadsWhileTheAppIsWaitingForAKey() {
+        let s = session(key: nil)
+        clock += 600
+        s.refreshOnForeground()
+        XCTAssertEqual(s.collectionRevision, 0)
+    }
+
+    func testNothingReloadsWhileTheAppNeedsAnUpdate() {
+        let s = session()
+        s.handle(.updateRequired(minBuild: nil), sentKey: "key")
+        clock += 600
+        s.refreshOnForeground()
+        XCTAssertEqual(s.collectionRevision, 0)
+    }
+}

@@ -278,3 +278,62 @@ Older apps then show "Update available in TestFlight." The web app and scripts a
 **Install on a phone:** TestFlight app (same Apple ID) → Wine → Install → enter the device's access key ("Device tokens" above). If TestFlight only shows **"Redeem"** (asks for a code), the phone's Apple ID hasn't got an invitation yet: add the person to the internal group in App Store Connect (TestFlight → Internal Testing → the group → Testers +) and accept the emailed invitation on the phone. Internal testers never need a code.
 
 **First result (2026-11-07):** build 0.1 (2) on the developer's iPhone, key accepted, empty production cellar.
+
+## Household onboarding: her phone *(Phase 13.2 WI-1, WI-3)*
+
+Her key already exists (`household-iphone`, issued 2026-11-07); it is in your password manager. Her Apple ID email is not written in this repo (it is public). Her phone must run iOS 18 or later.
+
+**Once, in App Store Connect:**
+1. Users and Access → invite her Apple ID. Give her the lowest-privilege role the console allows an internal tester to hold, limited to the one app where it lets you restrict it. **Never Admin or App Manager.** She accepts the emailed invitation (two-factor on).
+2. TestFlight → Internal Testing → new group **Household**. Turn **automatic distribution off** (a build reaches her only when you add it). Add her to the group once she has accepted.
+
+**Before her phone, on yours** (the build you are about to promote): one real scan over cellular, one tag toggle, one Evaluate, a Refresh Price, and the Server screen showing no address field.
+
+**Then promote that build** ("Promote a build" below), and on her phone:
+1. App Store → install **TestFlight**. Open the invitation email (or the TestFlight invitation) and install **Wine**. If TestFlight shows only **Redeem**, the invitation hasn't reached her Apple ID: check step 2 above.
+2. In TestFlight, open the app → turn on **Automatic Updates**, so later promotions arrive without her doing anything.
+3. Open **Wine**. On the Server screen paste her key. **Deliver it in person by AirDrop of the text, from the password manager. Never by email, iMessage or chat**, which keep it in history and backups. She deletes the received copy once pasted; the Keychain on her phone then holds the only copy.
+4. The cellar should load with the full collection. The first request after the app has been idle waits about 4 s for the machine to wake; that is normal, tell her.
+5. Give her the card below.
+
+**Her card:**
+- The app is called **Wine**. Updates arrive on their own through TestFlight.
+- To add a bottle: tap the middle button and photograph the label. Wait for the scores to appear under the grey bars. Pick a list and **Save to Collection**. A scan you do not save disappears by itself.
+- The first thing you do after the app has been idle can take a few seconds. That is normal.
+- If the app says **"That key wasn't accepted"** or **"Update available in TestFlight"**, tell Matt; do not try to fix it.
+- It is one shared cellar: what you change, he sees, and the reverse.
+
+**Two-phone check (Phase 13.2 WI-4), her phone on cellular with Wi-Fi off:**
+1. Both lists match yours wine for wine.
+2. She scans a bottle you don't own: draft, review screen, scores arrive under the skeleton, Save to Collection. It shows on your phone after you bring the app back to the foreground (or pull to refresh).
+3. She scans a bottle already in the cellar: "Same wine?" appears and **no metered call is made** (Serper usage unchanged).
+4. You change a quantity; hers shows it after a foreground return. Lists reload on a foreground return at most once a minute (Phase 13.2 WI-2), so wait a minute between the two.
+5. **Revocation, with a throwaway pair, never hers:** add `revoke-test:<64 hex>` to `DEVICE_TOKENS` (the list is set from your own Terminal, "Device tokens" above, so the keys stay out of chat), call `/api/wines` with it from curl, remove it, and confirm `401` for it and `200` for both phones. Each secret change restarts the machine once.
+6. `fly logs --app malolactic-conversion` names the devices that made calls (`matt-iphone`, `household-iphone`), never the tokens.
+
+## Promote a build *(Phase 13.2 WI-3, D2)*
+
+A build reaches her phone only by being added to Household. It is the **same binary that ran on your phone**, not a rebuild.
+1. Run the build yourself first (the pre-promotion check above).
+2. App Store Connect → TestFlight → **Household** → Builds → add that build. One click.
+3. Write it in the log below.
+
+Never raise `MIN_IOS_BUILD` above the build on her phone ("Forcing an app update" above), or she is locked out until she updates.
+
+| Date promoted | Build | Uploaded | Expires (upload + 90 days) | Note |
+|---|---|---|---|---|
+| | | | | |
+
+## Keep builds alive *(Phase 13.2 WI-5, R2)*
+
+A TestFlight build stops opening **90 days after it was uploaded**, whatever newer builds exist. **Promote a fresh build to Household at least every 60 days**, even with no app change, and promote the **newest** build, not an old one: the 90 days run from its upload. Put the next due date in the log above and in your calendar.
+- If Xcode Cloud offers a **scheduled** start condition, add a monthly one to the `TestFlight – Developer` workflow so a fresh build exists. If it doesn't, use **Manual Start – Branch** on `main` once a month.
+- **Apple Developer Program renews 2027-10-31;** auto-renew was off on 2026-11-01. A lapse stops TestFlight for both phones. Turn auto-renew on, or set a reminder well before.
+
+## Lost or replaced phone *(Phase 13.2 WI-4, paper drill)*
+
+Her key lives only in her phone's Keychain (this device only; it isn't restored to a new phone).
+1. **Revoke:** set `DEVICE_TOKENS` again without the `household-iphone` pair. Her old phone gets `401` on its next request; yours and the web app keep working.
+2. **Re-issue:** add a new `household-iphone:<64 hex>` pair, generated and set from your own Terminal as in "Device tokens". Put it in the password manager.
+3. **New phone:** install TestFlight and Wine as in "Household onboarding", and deliver the new key by AirDrop in person.
+4. Fly secrets can't be read back. If the password manager entry for `household-iphone` is gone, the only fix is re-issuing the whole list, which also needs your phone, the web app and the `SMOKE_DEVICE_TOKEN` GitHub secret updated.
