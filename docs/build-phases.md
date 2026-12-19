@@ -1903,7 +1903,7 @@ action available on the web is reachable on the phone.
 
 ## Phase 13 — Production deployment and distribution
 
-**Status:** Spec approved 2026-11-01 (`docs/specs/2026-10-10-phase-13-production-deployment.md`, v2). **In progress** — WI-1, WI-2 and WI-3 built 2026-11-01 on `feature/phase-13-production-deployment` (WI-3 moved ahead of WI-5 by developer decision, so the staging app is never open); **WI-5 (the deployment gate) passed 2026-11-01; production size `performance-4x` chosen 2026-11-02** (below); WI-4 is next. **Decisions 2026-11-03** (spec D10–D14): production app `malolactic-conversion` (reserved on Fly); cold start accepted and idle stop kept; hourly metered limit 100; WI-6 deploys only on app-code changes; the one-time data upload moves to **Phase 13.1**. Still open: WI-9's promotion step (tag or click). **WI-4 backup method decided the same day: Litestream to R2 (D15)**; built on `service/phase-13-wi4-litestream` (below). **WI-6 (deploy on merge) built 2026-11-03** (#59; below). **WI-4 (#60, #61), WI-7 and WI-8 (#63) merged by 2026-11-07.** **WI-9 step 1 done 2026-11-07:** the developer's iPhone runs TestFlight build **0.1 (2)** against production with its own key (details below). Was: **Next: WI-9, the developer's phone first** (spec D16, 2026-11-07): workflow A to the Developer TestFlight group, with Xcode Cloud setting the build number (the project is fixed at 1). Workflow B, the Household group and the promotion method (tag or click) wait for WI-10. WI-0 prerequisites are partly done — see the spec.
+**Status:** Spec approved 2026-11-01 (`docs/specs/2026-10-10-phase-13-production-deployment.md`, v2). **In progress** — WI-1, WI-2 and WI-3 built 2026-11-01 on `feature/phase-13-production-deployment` (WI-3 moved ahead of WI-5 by developer decision, so the staging app is never open); **WI-5 (the deployment gate) passed 2026-11-01; production size `performance-4x` chosen 2026-11-02** (below); WI-4 is next. **Decisions 2026-11-03** (spec D10–D14): production app `malolactic-conversion` (reserved on Fly); cold start accepted and idle stop kept; hourly metered limit 100; WI-6 deploys only on app-code changes; the one-time data upload moves to **Phase 13.1**. Still open: WI-9's promotion step (tag or click). **Moved 2026-12-18:** WI-9 step 2 (the Household group and promotion), WI-10 and the household half of the milestone are now **Phase 13.2**. **WI-4 backup method decided the same day: Litestream to R2 (D15)**; built on `service/phase-13-wi4-litestream` (below). **WI-6 (deploy on merge) built 2026-11-03** (#59; below). **WI-4 (#60, #61), WI-7 and WI-8 (#63) merged by 2026-11-07.** **WI-9 step 1 done 2026-11-07:** the developer's iPhone runs TestFlight build **0.1 (2)** against production with its own key (details below). Was: **Next: WI-9, the developer's phone first** (spec D16, 2026-11-07): workflow A to the Developer TestFlight group, with Xcode Cloud setting the build number (the project is fixed at 1). Workflow B, the Household group and the promotion method (tag or click) wait for WI-10. WI-0 prerequisites are partly done — see the spec.
 
 **Open follow-ups (optional; in no work item yet, recorded 2026-11-07):**
 - The web app still says "Is the backend running?" in four files (`App.tsx`, `EvaluateForm.tsx`, `LabelScanFlow.tsx`, `AddWineForm.tsx`); the iPhone Release build says "Check your connection." since #63.
@@ -2005,6 +2005,25 @@ action available on the web is reachable on the phone.
 
 
 **Field-test fix, 2026-11-15 (step 8):** of the two first cloud scans, one showed no reviews or prices before Save. That Littorai label scanned with no denomination, and the scan path fires nothing on a partial identity, by design. The iOS review screen now fires price and the primary review tier once the missing field is filled in, instead of waiting for Save (CLAUDE.md §15, amended). The web already did this from its scan card's Continue. The two scans also left a likely duplicate (Littorai 2024 with no denomination, and Littorai The Pivot Vineyard, Sonoma Coast 2024), because the first had no denomination for the duplicate check to compare.
+
+---
+
+## Phase 13.2 — Household rollout: the app on her phone
+
+**Status:** Proposed 2026-12-18 (`docs/specs/2026-12-18-phase-13.2-household-rollout.md`), for developer review; not started. Finishes Phase 13 WI-9 step 2 and WI-10. Phases 14 onward keep their numbers.
+
+**Goal:** Her iPhone runs the same TestFlight app against the same production cellar, with her own revocable access key, and gets an update only after the developer has run that exact build himself.
+
+**What exists:** production, her key (`household-iphone`, issued 2026-11-07), per-device rate limits, the Release build with the key in the Keychain, and Xcode Cloud workflow A to the Developer group. **What is missing:** a Household TestFlight group and her App Store Connect user, a promotion method, anything that keeps a promoted build inside TestFlight's 90-day expiry, a list refresh when the app returns to the foreground (two phones, one cellar), and written onboarding.
+
+**Decisions proposed (D1–D7):** promote by adding an already-tested build to Household in App Store Connect, one click (not a tag-triggered second workflow); Household has automatic distribution off; the first promoted build is the one on his phone now; the key is delivered in person by AirDrop, never through a message; one shared cellar, no per-person attribution; lists reload on foreground at most once a minute, free `GET` only.
+
+**Work items:** WI-0 preconditions (her iOS version and Apple ID, her key in the password manager, Apple Developer Program auto-renew) · WI-1 App Store Connect user and Household group · WI-2 foreground refresh (check first, then a small iOS change) · WI-3 promote and onboard (pre-promotion check on his phone, her install, Automatic Updates on) · WI-4 two-phone verification on cellular, including a revocation check with a throwaway token and a paper lost-phone drill · WI-5 keep builds alive (promote at least every 60 days) · WI-6 documentation.
+
+**Cost:** no new metered call. A second person scanning adds about 1,700–2,100 Serper credits a month at the stated usage pattern, about $2 a month (arithmetic in spec §7).
+
+**Milestone:** The developer and his wife both use the app daily from anywhere; shipping an enhancement is a merge, and consuming it is a TestFlight update that he has promoted to her phone with one click.
+
 ---
 
 ## Phase 14 — Polishing
