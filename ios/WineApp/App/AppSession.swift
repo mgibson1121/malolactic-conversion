@@ -33,15 +33,26 @@ final class AppSession {
     /// draft saved, a scan's tags applied), so every list re-issues its GET.
     /// Nothing else observes it — in particular it never triggers enrichment.
     private(set) var collectionRevision = 0
+    /// Phase 13.2 WI-2: lists reload when the app returns to the foreground,
+    /// at most this often. Two phones share one cellar, so a list can be
+    /// showing the other phone's old quantities and tags.
+    static let foregroundRefreshInterval: TimeInterval = 60
+    /// When every list was last told to reload (by any change or by a
+    /// foreground return). Starts at launch, because the lists load then.
+    private var lastListRefresh: Date
+    private let now: () -> Date
     private let defaults: UserDefaults
     private let keyStore: AccessKeyStore
 
     init(defaults: UserDefaults = .standard,
          keyStore: AccessKeyStore = KeychainAccessKeyStore(),
-         mode: ServerMode = .current) {
+         mode: ServerMode = .current,
+         now: @escaping () -> Date = Date.init) {
         self.defaults = defaults
         self.keyStore = keyStore
         self.mode = mode
+        self.now = now
+        lastListRefresh = now()
         switch mode {
         case .configurable(let fallback):
             baseURLString = defaults.string(forKey: Self.defaultsKey) ?? fallback
@@ -90,6 +101,18 @@ final class AppSession {
 
     func collectionChanged() {
         collectionRevision += 1
+        lastListRefresh = now()
+    }
+
+    /// Phase 13.2 WI-2 (D7): the app came back to the foreground. Re-issues
+    /// the lists' free `GET`s if they weren't refreshed in the last minute.
+    /// Only ever bumps `collectionRevision`, which nothing but the lists
+    /// observe, so it can't start enrichment, touch `PriceOnce` or retry a
+    /// metered call. Does nothing while the app is waiting for a key or an update.
+    func refreshOnForeground() {
+        guard !needsSetup, !updateRequired else { return }
+        guard now().timeIntervalSince(lastListRefresh) >= Self.foregroundRefreshInterval else { return }
+        collectionChanged()
     }
 
     func setBaseURL(_ string: String) {
