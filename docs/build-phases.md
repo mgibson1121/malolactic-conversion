@@ -2010,7 +2010,7 @@ action available on the web is reachable on the phone.
 
 ## Phase 13.2 — Household rollout: the app on her phone
 
-**Status:** Proposed 2026-12-18 (`docs/specs/2026-12-18-phase-13.2-household-rollout.md`), for developer review; not started. Finishes Phase 13 WI-9 step 2 and WI-10. Phases 14 onward keep their numbers.
+**Status:** Proposed 2026-12-18 (`docs/specs/2026-12-18-phase-13.2-household-rollout.md`); started the same day on `feature/phase-13.2-household-rollout`. **WI-2 (foreground refresh) and WI-6 (runbook) built;** WI-0, WI-1, WI-3, WI-4 and WI-5 are the developer's steps in App Store Connect and on the two phones, written out in the runbook ("Household onboarding"). Finishes Phase 13 WI-9 step 2 and WI-10. Phases 14 onward keep their numbers.
 
 **Goal:** Her iPhone runs the same TestFlight app against the same production cellar, with her own revocable access key, and gets an update only after the developer has run that exact build himself.
 

@@ -243,7 +243,7 @@ fire a request per widget.
 
 ### 6.2 Lists
 
-Pull-to-refresh re-issues the list `GET` only. It never triggers enrichment.
+Pull-to-refresh re-issues the list `GET` only. It never triggers enrichment. **Phase 13.2 WI-2 (2026-12-18):** so does a return to the foreground, at most once a minute (two phones share one cellar), through the same `collectionRevision` the lists already observe.
 
 Search: 300 ms debounce, `q` param, AND-ed with the tab's own filter — same
 semantics as web. While a search request is in flight the **previous results
@@ -516,6 +516,7 @@ Hard rules, all inherited from `CLAUDE.md` §15 and Phase 9.4:
 | Swipe right | Wishlist | `Cellar` / `Remove` | |
 | Long press | any list | Context menu: full 4-way tag toggle + `Evaluate` + `Delete` | `Delete` destructive, red, confirm sheet |
 | Pull to refresh | any list | Re-`GET` the list only | |
+| App returns to foreground | every list | Re-`GET` the lists only, if none was reloaded in the last 60 s (Phase 13.2) | |
 
 `Remove` clears that list's tag; it never deletes the wine. `Delete` is the
 only destructive action and is confirm-gated, and must surface the 409 copy
